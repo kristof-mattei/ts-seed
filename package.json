@@ -23,7 +23,7 @@
         "start": "node -r source-map-support/register ./dist/index.js"
     },
     "dependencies": {
-        "@fastify/type-provider-typebox": "6.3.0",
+        "@fastify/type-provider-typebox": "6.3.1",
         "env-schema": "8.0.2",
         "fastify": "5.12.8",
         "pino-pretty": "13.2.0",
