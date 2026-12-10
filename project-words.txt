@@ -20,6 +20,7 @@ jspm
 kjanat
 kristof
 lcovonly
+lintian
 makemake
 mattei
 microbundle
@@ -30,10 +31,15 @@ pids
 pkgs
 postprocessors
 pyflakes
+qlty
+qltysh
 rawfile
 retag
 retagging
-rhysd
+retags
+rustc
+rustup
+sccache
 skopeo
 skopeo's
 slurpfile
@@ -44,6 +50,7 @@ telem
 tera
 topo
 tostring
+trixie
 trunc
 tsgolint
 typebox
@@ -55,3 +62,4 @@ vitest
 vuepress
 wscript
 zizmor
+zizmor's

@@ -34,7 +34,15 @@ const config: OxlintConfig = defineConfig({
         es2026: true,
         node: true,
     },
-    ignorePatterns: ["dist/", "coverage/", "reports/", ".local/", ".pnpm-store/"],
+    ignorePatterns: [
+        "dist/",
+        "coverage/",
+        "reports/",
+        ".local/",
+        ".pnpm-store/",
+        // maintained in rust-seed
+        ".github/actions/report-container-size/report-container-size.js",
+    ],
     rules: {
         "arrow-body-style": ["error", "always"],
         "capitalized-comments": "off",

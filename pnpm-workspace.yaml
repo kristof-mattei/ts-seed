@@ -4,3 +4,4 @@ catalogs:
 allowBuilds: {}
 overrides:
   "@codecov/vite-plugin>vite": "catalog:default"
+engineStrict: true

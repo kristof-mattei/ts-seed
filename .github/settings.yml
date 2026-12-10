@@ -111,10 +111,10 @@ repository:
 
 # See https://docs.github.com/en/rest/deployments/environments#create-or-update-an-environment for the options.
 environments:
-  - name: ghcr-io
+  - name: crates-io
     # Delays each job by this many minutes, 0 to 43200.
     # wait_timer: 0
-    # Lists up to six users or teams. Each job waits for an approval from one of them.
+    # Lists up to six users or teams. A job starts only after one of them approves.
     # reviewers:
     #   - id: 1
     #     type: User
@@ -123,6 +123,11 @@ environments:
     # Accepts `protected_branches: true` or a `custom_branches` list of branch and tag patterns. When omitted, every branch may deploy.
     deployment_branch_policy:
       # protected_branches: true
+      custom_branches:
+        - name: v*
+          type: tag
+  - name: ghcr-io
+    deployment_branch_policy:
       custom_branches:
         - name: v*
           type: tag
@@ -207,7 +212,7 @@ rulesets:
       # - type: required_deployments
       #   parameters:
       #     required_deployment_environments:
-      #       - ghcr-io
+      #       - crates-io
       # - type: merge_queue
       #   parameters:
       #     check_response_timeout_minutes: 60
