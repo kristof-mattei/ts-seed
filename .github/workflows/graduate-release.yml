@@ -15,6 +15,11 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # github.repository as <account>/<repo>
+  IMAGE_NAME: ${{ github.repository }}
+  REGISTRY: ghcr.io
+
 jobs:
   graduate:
     name: Graduate Release
@@ -25,6 +30,7 @@ jobs:
     outputs:
       tag: ${{ steps.release.outputs.tag }}
       finalized: ${{ steps.check_release.outputs.finalized }}
+      base_sha: ${{ steps.ballot.outputs.base-sha }}
     if: |
       github.event.pull_request.merged == true &&
       startsWith(github.event.pull_request.head.ref, 'release/v')
@@ -38,7 +44,7 @@ jobs:
           # release/v0.0.3 -> v0.0.3
           echo "tag=${BRANCH#release/}" >> "${GITHUB_OUTPUT}"
 
-      # zizmor: ignore[artipacked] the tag steps below read from the remote, which needs the credential in .git/config
+      # zizmor: ignore[artipacked] `git ls-remote` and `git fetch` below use the persisted credential
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
@@ -175,7 +181,11 @@ jobs:
       pull-requests: write # to close stale release PRs
     needs:
       - graduate
+    # `attach-deb` is skipped unless `HAS_DEB` is `true`
+    # after `attach-deb` has failed, the release stays a draft
     if: |
+      !cancelled() &&
+      needs.graduate.result == 'success' &&
       needs.graduate.outputs.finalized == 'false'
     steps:
       - name: Publish release

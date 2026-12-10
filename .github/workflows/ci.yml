@@ -10,8 +10,7 @@ on:
       - main
 
 concurrency:
-  # each new commit to a PR runs this workflow
-  # so we need to avoid a long running older one from overwriting the "pr-<number>-latest"
+  # each new commit to a PR runs this workflow, so an older, slower run must not overwrite the newer run's "pr-<number>-latest" tag
   group: "${{ github.workflow }} @ ${{ github.ref_name }}"
   cancel-in-progress: true
 
@@ -54,7 +53,7 @@ jobs:
     permissions:
       checks: write # publish-unit-test-result-action creates a check run
       contents: read
-      id-token: write # codecov-action and the codecov plugin in vite.config.ts authenticate over OIDC
+      id-token: write # codecov-action, qlty-action and the codecov plugin in vite.config.ts authenticate over OIDC
       issues: read # publish-unit-test-result-action needs this in private repos
       pull-requests: write # publish-unit-test-result-action comments the test summary
 
@@ -156,9 +155,9 @@ jobs:
       - repo-has-container
     outputs:
       version: ${{ steps.version.outputs.next-version }}
-      # the image embeds the predicted version, so a new version needs a rebuild
-      build_container: ${{ fromJSON(needs.changes.outputs.docker) || fromJSON(needs.changes.outputs.typescript) || fromJSON(steps.version_moved.outputs.container) }}
-    # a PR without a TypeScript or Docker change can still move the predicted version
+      # the artifacts embed the predicted version, so a new version needs a rebuild
+      build_container: ${{ fromJSON(needs.repo-has-container.outputs.has_container) && (fromJSON(needs.changes.outputs.docker) || fromJSON(needs.changes.outputs.typescript) || fromJSON(steps.version_moved.outputs.container)) }}
+    # a PR without a Rust, TypeScript or Docker change can still move the predicted version
     if: |
       github.event_name == 'pull_request' &&
       fromJSON(needs.repo-has-container.outputs.has_container) == true
@@ -197,33 +196,44 @@ jobs:
           sha: ${{ env.PR_BASE_SHA }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Compare against the version in the base commit's image
+      - name: Compare against the version in the base commit's artifacts
         shell: bash
         id: version_moved
         env:
           BASE_SHA: ${{ env.PR_BASE_SHA }}
+          HAS_CONTAINER: ${{ needs.repo-has-container.outputs.has_container }}
           VERSION: ${{ steps.version.outputs.next-version }}
         run: |
-          reference="${REGISTRY,,}/${IMAGE_NAME,,}"
+          image_name="${REGISTRY,,}/${IMAGE_NAME,,}"
 
-          # the base commit's image was built with whatever version was predicted back then
-          base_version=""
+          declare -A references=()
+          if [ "${HAS_CONTAINER}" = "true" ]; then
+            references[container]="${image_name}"
+          fi
 
-          for suffix in actual retag; do
-            if manifest=$(oras manifest fetch "${reference}:sha-${BASE_SHA}-${suffix}" 2>/dev/null); then
-              base_version=$(jq --raw-output '.annotations["org.opencontainers.image.version"] // empty' <<< "${manifest}")
-              break
+          # the base commit can have one artifact and not the other, e.g. right after enabling debs, so each is checked separately
+          for name in "${!references[@]}"; do
+            reference="${references[${name}]}"
+
+            # the base commit's artifact was built with whatever version was predicted back then
+            base_version=""
+
+            for suffix in actual retag; do
+              if manifest=$(oras manifest fetch "${reference}:sha-${BASE_SHA}-${suffix}" 2>/dev/null); then
+                base_version=$(jq --raw-output '.annotations["org.opencontainers.image.version"] // empty' <<< "${manifest}")
+                break
+              fi
+            done
+
+            if [ "${base_version}" = "v${VERSION}" ]; then
+              echo "${reference} at ${BASE_SHA} already has v${VERSION}"
+              echo "${name}=false" >> "${GITHUB_OUTPUT}"
+            else
+              # no artifact at all lands here too, either nothing was built yet or the base's retag run failed
+              echo "${reference} at ${BASE_SHA} has '${base_version}', this PR predicts v${VERSION}"
+              echo "${name}=true" >> "${GITHUB_OUTPUT}"
             fi
           done
-
-          if [ "${base_version}" = "v${VERSION}" ]; then
-            echo "${reference} at ${BASE_SHA} already has v${VERSION}"
-            echo "container=false" >> "${GITHUB_OUTPUT}"
-          else
-            # no image at all lands here too, either nothing was built yet or the base's retag run failed
-            echo "${reference} at ${BASE_SHA} has '${base_version}', this PR predicts v${VERSION}"
-            echo "container=true" >> "${GITHUB_OUTPUT}"
-          fi
 
   prepare-variables:
     name: Prepare variables and version bump patch
@@ -239,7 +249,8 @@ jobs:
       unique_tag: ${{ steps.variables.outputs.unique_tag }}
     needs:
       - calculate-version
-    if: fromJSON(needs.calculate-version.outputs.build_container) == true
+    if: |
+      fromJSON(needs.calculate-version.outputs.build_container) == true
     steps:
       - &checkout
         name: Checkout
@@ -248,7 +259,7 @@ jobs:
           persist-credentials: false
           show-progress: false
 
-      - name: Update package.json's version
+      - name: Update Cargo.toml's version
         shell: bash
         env:
           VERSION: ${{ needs.calculate-version.outputs.version }}
@@ -284,7 +295,7 @@ jobs:
           application_name="${application_name,,}"
           echo "application_name=${application_name}" >> "${GITHUB_OUTPUT}"
 
-          # The application's description, from package.json
+          # The application's description, from Cargo.toml
           description=$(jq --raw-output ".description" package.json)
           printf "%s\n" \
               "description<<EOF" \
@@ -323,9 +334,11 @@ jobs:
     name: Build Docker container for ${{ matrix.platform }}
     strategy:
       matrix:
+        runs-on:
+          - "ubuntu-26.04"
+          - "ubuntu-26.04-arm"
         platform: ${{ fromJSON(needs.architectures.outputs.architectures) }}
-    # each platform builds on its native runner, so no emulation is needed
-    runs-on: ${{ matrix.platform == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    runs-on: ${{ matrix.runs-on }}
     permissions:
       contents: read
       packages: write # push the build cache to ghcr.io
@@ -388,6 +401,25 @@ jobs:
           registry: ${{ needs.prepare-variables.outputs.registry }}
           username: ${{ github.actor }}
 
+      - name: Should we set up QEMU?
+        shell: bash
+        id: setup_qemu
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          if ! dpkg-architecture --equal "${PLATFORM%/*}"; then
+            echo "setup_qemu=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "setup_qemu=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4.4.0
+        if: fromJSON(steps.setup_qemu.outputs.setup_qemu) == true
+        with:
+          platforms: linux/${{ matrix.platform }}
+          cache-image: false
+
       - name: Extract Docker metadata
         uses: docker/metadata-action@v6.2.0
         id: meta
@@ -395,10 +427,8 @@ jobs:
           annotations: |
             org.opencontainers.image.authors=${{ needs.prepare-variables.outputs.authors }}
             org.opencontainers.image.description=${{ needs.prepare-variables.outputs.description }} (${{ matrix.platform }})
-            # this image is built from the merge of head (branch) into base (main), see
-            # https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request
-            # `strict_required_status_checks_policy` in `.github/settings.yml` blocks merging once base moves,
-            # so if this PR merges, the merge commit on main will have this same tree
+            # this image is built from the merge of head (branch) into base (main), see https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request
+            # `strict_required_status_checks_policy` in `.github/settings.yml` blocks merging once base moves, so if this PR merges, the merge commit on main will have this same tree
             org.opencontainers.image.revision=${{ env.PR_BASE_SHA }}-${{ github.event.pull_request.head.sha }}
             org.opencontainers.image.source=${{ github.event.pull_request.html_url }}
             org.opencontainers.image.vendor=${{ github.repository_owner }}
@@ -417,14 +447,18 @@ jobs:
       - name: Build Docker image
         uses: docker/build-push-action@v7.4.0
         with:
+          build-args: |
+            APPLICATION_NAME=${{ needs.prepare-variables.outputs.application_name }}
+            BUILD_ID=${{ github.sha }}
           context: .
-          # this container is THE PR's artifact, and we will re-tag it
-          # once the PR has been accepted
+          # this container is THE PR's artifact, and we will re-tag it once the PR has been accepted
           cache-from: |
             type=registry,ref=${{ steps.variables.outputs.buildcache_pr_ref }}
             type=registry,ref=${{ steps.variables.outputs.buildcache_main_ref }}
           # fork PRs run with a read-only token, which cannot push the build cache
           cache-to: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && format('type=registry,ref={0},mode=max', steps.variables.outputs.buildcache_pr_ref) || '' }}
+          # Debian updates `ca-certificates` between `debian:trixie-slim` releases, so always rebuild the `certs` stage
+          no-cache-filters: certs
           annotations: ${{ steps.meta.outputs.annotations }}
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=oci,dest=/tmp/${{ steps.variables.outputs.unique_tag_arch }}.tar
@@ -435,6 +469,8 @@ jobs:
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7.0.2
+        if: |
+          matrix.runs-on == 'ubuntu-26.04'
         with:
           if-no-files-found: error
           name: container-${{ needs.prepare-variables.outputs.application_name }}-${{ steps.variables.outputs.platform_no_slashes }}
@@ -458,8 +494,12 @@ jobs:
       - prepare-variables
       - docker-build
       - typescript-build
-    # Check if the event is not triggered by a fork
+    # both or neither. If only one gets published and the PR is merged anyway, main ends up with a container and a deb from different commits.
+    # the steps push the image to ghcr.io with the `GITHUB_TOKEN`, which is read-only in pull requests from forks
     if: |
+      !cancelled() &&
+      needs.docker-build.result == 'success' &&
+      needs.typescript-build.result == 'success' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event_name == 'pull_request'
     steps:
@@ -537,8 +577,7 @@ jobs:
             new_annotations+=("${annotation}")
           done <<< "${ANNOTATIONS}"
 
-          # merge the platform containers in a new multiplatform one
-          # with the new annotations, and push it to our local registry
+          # merge the platform containers in a new multiplatform one with the new annotations, and push it to our local registry
           docker buildx imagetools create "${new_annotations[@]}" --tag "${LOCAL_IMAGE_NAME}:${UNIQUE_TAG}" \
             "${platforms[@]}"
 
@@ -588,9 +627,8 @@ jobs:
 
           exit_code=0
 
-          # this used to be parallel, but that gives occasional error 500 with ghcr.io:
-          # https://github.com/orgs/community/discussions/187118
-          # try to upload all of them, if one of them fails, upload the other ones and fail
+          # sequential, because parallel uploads to ghcr.io fail with an occasional error 500 (https://github.com/orgs/community/discussions/187118)
+          # a failed upload does not stop the others, the step fails after the last one
           while IFS= read -r tag; do
             copy_with_retries "${tag}" || exit_code=1
           done <<< "${NEW_TAGS}"
@@ -625,10 +663,10 @@ jobs:
       - prepare-variables
       - docker-build
       - docker-publish
-    # Check if the event is not triggered by a fork
+    # skipping `deb-build` makes the default `success()` false, even when `docker-publish` succeeds
     if: |
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event_name == 'pull_request'
+      !cancelled() &&
+      needs.docker-publish.result == 'success'
     steps:
       - name: Set up Docker
         uses: docker/setup-docker-action@v5.7.0
@@ -650,10 +688,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # note that we use the digest of the local image
-      # these digests don't change after pushing, but
-      # since we deal with tags (mutable), and the way to get a digest is to use the tag, I prefer
-      # sourcing the digest from the local registry we just spun up (trusted)
+      # the digest comes from the local registry spun up in this run (trusted): digests do not change after pushing, but a digest is only reachable through a tag, and tags are mutable
       - name: Generate artifact attestation
         uses: actions/attest@v4.2.2
         id: attestation
@@ -708,6 +743,35 @@ jobs:
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
           organization: ${{ vars.DOCKERHUB_USERNAME }}
 
+  docker-size-report:
+    name: Report Docker container size
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      id-token: write # the Codecov upload authenticates over OIDC
+      packages: read # pull the PR's image from ghcr.io
+    needs:
+      - prepare-variables
+      - docker-publish
+    # skipping `deb-build` makes the default `success()` false, even when `docker-publish` succeeds
+    if: |
+      !cancelled() &&
+      needs.docker-publish.result == 'success'
+    steps:
+      - *checkout
+
+      - name: Log into registry ${{ needs.prepare-variables.outputs.registry }}
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ${{ needs.prepare-variables.outputs.registry }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Report container size
+        uses: $/.github/actions/report-container-size
+        with:
+          image: ${{ needs.prepare-variables.outputs.full_image_name_remote_registry }}@${{ needs.docker-publish.outputs.digest }}
+
   all-done:
     name: All done
     # this is the job that should be marked as required on GitHub. It's the only one that'll reliably trigger
@@ -725,6 +789,7 @@ jobs:
       - docker-build
       - docker-publish
       - docker-attest
+      - docker-size-report
       - release-base-artifacts
     if: |
       !cancelled()
