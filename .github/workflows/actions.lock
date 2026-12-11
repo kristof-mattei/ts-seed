@@ -6,10 +6,10 @@ workflows:
     '.github/workflows/actionlint.yml':
         - 'actions/checkout@v7.0.1'
         - 'kjanat/actionlint@v1.17.1'
-        - 'taiki-e/install-action@v2.90.19'
+        - 'taiki-e/install-action@v2.91.0'
     '.github/workflows/apply-changelog-selection.yml':
         - 'actions/checkout@v7.0.1'
-        - 'taiki-e/install-action@v2.90.19'
+        - 'taiki-e/install-action@v2.91.0'
     '.github/workflows/ci.yml':
         - 'actions/attest@v4.2.2'
         - 'actions/checkout@v7.0.1'
@@ -27,7 +27,7 @@ workflows:
         - 'dorny/paths-filter@v4.0.3'
         - 'oras-project/setup-oras@v2.0.4'
         - 'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115'
-        - 'taiki-e/install-action@v2.90.19'
+        - 'taiki-e/install-action@v2.91.0'
     '.github/workflows/compare-release-image.yml':
         - 'docker/login-action@v4.8.0'
         - 'docker/scout-action@v1.30.0'
@@ -40,17 +40,17 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
         - 'pnpm/action-setup@v6.1.1'
-        - 'taiki-e/install-action@v2.90.19'
+        - 'taiki-e/install-action@v2.91.0'
     '.github/workflows/graduate-release.yml':
         - 'actions/checkout@v7.0.1'
-        - 'taiki-e/install-action@v2.90.19'
+        - 'taiki-e/install-action@v2.91.0'
     '.github/workflows/lint-commits.yml':
         - 'actions/checkout@v7.0.1'
-        - 'taiki-e/install-action@v2.90.19'
+        - 'taiki-e/install-action@v2.91.0'
     '.github/workflows/rebuild-release-after-push.yml': []
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
-        - 'taiki-e/install-action@v2.90.19'
+        - 'taiki-e/install-action@v2.91.0'
     '.github/workflows/report-container-size-after-push.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
@@ -87,10 +87,10 @@ workflows:
         - 'qltysh/qlty-action@v2.8.1'
     '.github/workflows/verify-changelog-selection.yml':
         - 'actions/checkout@v7.0.1'
-        - 'taiki-e/install-action@v2.90.19'
+        - 'taiki-e/install-action@v2.91.0'
     '.github/workflows/zizmor.yml':
         - 'actions/checkout@v7.0.1'
-        - 'taiki-e/install-action@v2.90.19'
+        - 'taiki-e/install-action@v2.91.0'
 dependencies:
     'actions/attest@v4.2.2':
         ref: 'v4.2.2'
@@ -209,8 +209,8 @@ dependencies:
         commit: 'sha1-56bee2d751c94b7bd8de22f64c9b5f398048e13f'
         owner_id: 184769278
         repo_id: 873940193
-    'taiki-e/install-action@v2.90.19':
-        ref: 'v2.90.19'
-        commit: 'sha1-b1bff72f9b577aab3eca17ec2d85fb5926c2c457'
+    'taiki-e/install-action@v2.91.0':
+        ref: 'v2.91.0'
+        commit: 'sha1-6b1983e84476c97f6b18dcdbcd440e2c7b9cb579'
         owner_id: 43724913
         repo_id: 442947557
