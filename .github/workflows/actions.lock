@@ -25,7 +25,7 @@ workflows:
         - 'docker/setup-docker-action@v5.8.0'
         - 'docker/setup-qemu-action@v4.4.0'
         - 'dorny/paths-filter@v4.0.3'
-        - 'oras-project/setup-oras@v2.0.4'
+        - 'oras-project/setup-oras@v2.0.5'
         - 'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115'
         - 'taiki-e/install-action@v2.91.3'
     '.github/workflows/compare-release-image.yml':
@@ -189,9 +189,9 @@ dependencies:
         commit: 'sha1-220b76cfa568e00ed8b3c476898f849a722b88e2'
         owner_id: 6353477
         repo_id: 1326162482
-    'oras-project/setup-oras@v2.0.4':
-        ref: 'v2.0.4'
-        commit: 'sha1-ac735097e22fe643015b0d19645f7c9a69942128'
+    'oras-project/setup-oras@v2.0.5':
+        ref: 'v2.0.5'
+        commit: 'sha1-7aaaa39a92a58d993bf61fb110ec1fe52ce4b965'
         owner_id: 81890686
         repo_id: 590286646
     'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115':
