@@ -54,6 +54,7 @@ trunc
 tsgolint
 typebox
 typebox's
+typescriptteam
 uninspectable
 vite
 vitest
