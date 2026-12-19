@@ -1,4 +1,6 @@
 allgreen
+appgroup
+appuser
 archi
 artipacked
 bkeepers
@@ -20,7 +22,9 @@ jspm
 kjanat
 kristof
 lcovonly
-lintian
+libatomic
+libgcc
+libstdc
 makemake
 mattei
 microbundle
@@ -37,11 +41,6 @@ rawfile
 retag
 retagging
 retags
-rustc
-rustup
-sccache
-skopeo
-skopeo's
 slurpfile
 startswith
 striptags
@@ -56,7 +55,6 @@ tsgolint
 typebox
 typebox's
 uninspectable
-unstub
 vite
 vitest
 vuepress

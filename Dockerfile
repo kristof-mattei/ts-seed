@@ -18,10 +18,30 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY ./src ./src
 RUN pnpm run build
 
-FROM base
+FROM scratch
+
+COPY <<EOF /etc/passwd
+appuser:x:900:900:appuser:/home/appuser:/bin/false
+EOF
+
+COPY <<EOF /etc/group
+appgroup:x:900:appuser
+EOF
+
+# the shared libraries that `node` links to
+COPY --from=base /lib/ld-musl-*.so.1 /lib/
+COPY --from=base /usr/lib/libatomic.so.1 /usr/lib/libgcc_s.so.1 /usr/lib/libstdc++.so.6 /usr/lib/
+COPY --from=base /usr/local/bin/node /usr/local/bin/node
+
+# `"type": "module"` makes `node` load `dist` as ES modules
+COPY package.json /app/package.json
 COPY --from=prod-deps /app/node_modules /app/node_modules
 COPY --from=build /app/dist /app/dist
 
+USER appuser
+
 EXPOSE 5000
 
-CMD [ "pnpm", "start" ]
+WORKDIR /app
+
+ENTRYPOINT ["/usr/local/bin/node", "--require", "source-map-support/register", "./dist/index.js"]
