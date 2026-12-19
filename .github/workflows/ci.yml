@@ -668,6 +668,12 @@ jobs:
       !cancelled() &&
       needs.docker-publish.result == 'success'
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          show-progress: false
+
       - name: Set up Docker
         uses: docker/setup-docker-action@v5.8.0
         with:
@@ -727,6 +733,7 @@ jobs:
           image: "${{ needs.prepare-variables.outputs.full_image_name_remote_registry }}:pr-${{ github.event.pull_request.number }}-latest"
           platform: linux/amd64
           to: "${{ steps.base_image.outputs.image }}"
+          policy-config: .github/docker-scout-policy.json
           dockerhub-user: ${{ vars.DOCKERHUB_USERNAME }}
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
           organization: ${{ vars.DOCKERHUB_USERNAME }}
@@ -739,6 +746,7 @@ jobs:
           image: "${{ needs.prepare-variables.outputs.full_image_name_remote_registry }}:pr-${{ github.event.pull_request.number }}-latest"
           platform: linux/arm64
           to: "${{ steps.base_image.outputs.image }}"
+          policy-config: .github/docker-scout-policy.json
           dockerhub-user: ${{ vars.DOCKERHUB_USERNAME }}
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
           organization: ${{ vars.DOCKERHUB_USERNAME }}

@@ -1,0 +1,14 @@
+{
+    "policies": [
+        {
+            "name": "copyleft-license",
+            "config": {
+                "ignored_packages": [
+                    "pkg:apk/alpine/libatomic",
+                    "pkg:apk/alpine/libgcc",
+                    "pkg:apk/alpine/libstdc%2B%2B"
+                ]
+            }
+        }
+    ]
+}

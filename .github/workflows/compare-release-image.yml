@@ -45,6 +45,12 @@ jobs:
       - repo-has-container
     if: fromJSON(needs.repo-has-container.outputs.has_container) == true
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          show-progress: false
+
       - name: Set full image name
         shell: bash
         run: |
@@ -125,6 +131,7 @@ jobs:
           image: "${{ steps.base_image.outputs.image }}"
           platform: linux/amd64
           to: "${{ env.FULL_IMAGE_NAME }}:latest"
+          policy-config: .github/docker-scout-policy.json
           dockerhub-user: ${{ vars.DOCKERHUB_USERNAME }}
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
           organization: ${{ vars.DOCKERHUB_USERNAME }}
@@ -136,6 +143,7 @@ jobs:
           image: "${{ steps.base_image.outputs.image }}"
           platform: linux/arm64
           to: "${{ env.FULL_IMAGE_NAME }}:latest"
+          policy-config: .github/docker-scout-policy.json
           dockerhub-user: ${{ vars.DOCKERHUB_USERNAME }}
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
           organization: ${{ vars.DOCKERHUB_USERNAME }}

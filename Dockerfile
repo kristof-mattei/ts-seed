@@ -18,6 +18,10 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY ./src ./src
 RUN pnpm run build
 
+FROM base AS rootfs
+# `apk` writes the package database, which the SBOM scanner reads to identify the shared libraries that `node` links to
+RUN apk add --no-cache --initdb --root /rootfs --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories alpine-release libatomic libstdc++
+
 FROM scratch
 
 COPY <<EOF /etc/passwd
@@ -28,9 +32,7 @@ COPY <<EOF /etc/group
 appgroup:x:900:appuser
 EOF
 
-# the shared libraries that `node` links to
-COPY --from=base /lib/ld-musl-*.so.1 /lib/
-COPY --from=base /usr/lib/libatomic.so.1 /usr/lib/libgcc_s.so.1 /usr/lib/libstdc++.so.6 /usr/lib/
+COPY --from=rootfs /rootfs/ /
 COPY --from=base /usr/local/bin/node /usr/local/bin/node
 
 # `"type": "module"` makes `node` load `dist` as ES modules
