@@ -259,8 +259,8 @@ importers:
         specifier: 7.1.2000
         version: 7.1.2000
       tar:
-        specifier: 8.1.9
-        version: 8.1.9
+        specifier: 8.1.10
+        version: 8.1.10
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -2237,8 +2237,8 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
-  tar@8.1.9:
-    resolution: {integrity: sha512-Plyss5boVYRxjz6MJKWsEvXdCsIHqIheY/E/ZqbNIbsPhh0IBIvfumnSHzjeZT3tNV3k5+37+YR5sGoFi9ZIBg==}
+  tar@8.1.10:
+    resolution: {integrity: sha512-2IlAw0dLp0+kNuJYBrd8mqvIWu7TBJUY3+C0iJW2FvjIKGlzxwVVGN37xrdjvMzCmwxBgDSSYUjJa5LvAvw5Cg==}
     engines: {node: '>=22'}
 
   thread-stream@4.2.1:
@@ -4312,7 +4312,7 @@ snapshots:
 
   tapable@2.3.6: {}
 
-  tar@8.1.9: {}
+  tar@8.1.10: {}
 
   thread-stream@4.2.1:
     dependencies:
