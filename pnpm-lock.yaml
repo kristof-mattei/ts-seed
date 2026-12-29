@@ -271,8 +271,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0(@types/node@26.6.12)(yaml@2.9.1)
       vite-plugin-checker:
-        specifier: 1.1.0
-        version: 1.1.0(eslint@10.17.0(supports-color@7.2.0))(optionator@0.9.4)(oxlint@1.100.0(oxlint-tsgolint@7.1.2000))(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
+        specifier: 1.2.0
+        version: 1.2.0(eslint@10.17.0(supports-color@7.2.0))(optionator@0.9.4)(oxlint@1.100.0(oxlint-tsgolint@7.1.2000))(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
@@ -1347,10 +1347,6 @@ packages:
     resolution: {integrity: sha512-/Ce6KNm3vIbWdMlNna6RVIZ/ICQxnJxCicet5LBKK9ZffBkqzDw0xh9EiKSljdRtiIQ1S1z4YgcscUUGzNCWrA==}
     engines: {node: '>=22'}
 
-  chokidar@6.0.1:
-    resolution: {integrity: sha512-DdCUGv60+pqzfkIoaZhg1n+tbyRB7BpSoBgcTX0d+rIVjrOqOC0VjBjkqMN207DzuCyzSpKOS4rqNCTS7VMCpA==}
-    engines: {node: '>= 20.19.0'}
-
   clickable-path@0.1.1:
     resolution: {integrity: sha512-ROn/mdV2pR8WFdpJjFDCSouLRg9myf95xacO1iy8G/AVO/x5y124pjF3EaoWrTBRWC3vh0DPqa/MhKyx3mMeKg==}
     engines: {node: '>=22.1.0'}
@@ -2094,10 +2090,6 @@ packages:
   quick-format-unescaped@4.0.4:
     resolution: {integrity: sha512-tYC1Q1hgyRuHgloV/YXs2w15unPVh8qfu/qCTfhTYamaw7fyhumKa2yGpdSo87vY32rIclj+4fWYQXUMs9EHvg==}
 
-  readdirp@5.1.1:
-    resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
-    engines: {node: '>= 20.19.0'}
-
   real-require@1.0.0:
     resolution: {integrity: sha512-P4nbQYQfePJxRSmY+v/KINxVucm4NF3p3s7pJveMTtom52FR4YGltUQLB8idDXwDDWW+eYrWDFbuzUnjoWHF7g==}
 
@@ -2334,8 +2326,8 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
-  vite-plugin-checker@1.1.0:
-    resolution: {integrity: sha512-div6bd92uVpoTNUm3WYqlFQnc9MvAX8urim8VYjk14+15wzsefxs3DFO1S2WTlF1Gtg+4IWkfcsbyhqarQsusQ==}
+  vite-plugin-checker@1.2.0:
+    resolution: {integrity: sha512-zrdJysXIgvGSOCIPqkrLuTPkj+CbL4pa6xbQG7uwctmr6A1QX5dwWOvJKbs0oghXDtUhGHkk+AVH3Kr5ic3wRg==}
     engines: {node: ^22.22.0 || >=24.11.0}
     peerDependencies:
       '@biomejs/biome': '>=2.4.12'
@@ -3409,10 +3401,6 @@ snapshots:
 
   chalk@6.0.1: {}
 
-  chokidar@6.0.1:
-    dependencies:
-      readdirp: 5.1.1
-
   clickable-path@0.1.1: {}
 
   cliui@8.0.1:
@@ -4191,8 +4179,6 @@ snapshots:
 
   quick-format-unescaped@4.0.4: {}
 
-  readdirp@5.1.1: {}
-
   real-require@1.0.0: {}
 
   rechoir@0.8.0:
@@ -4411,10 +4397,9 @@ snapshots:
       - tsx
       - yaml
 
-  vite-plugin-checker@1.1.0(eslint@10.17.0(supports-color@7.2.0))(optionator@0.9.4)(oxlint@1.100.0(oxlint-tsgolint@7.1.2000))(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1)):
+  vite-plugin-checker@1.2.0(eslint@10.17.0(supports-color@7.2.0))(optionator@0.9.4)(oxlint@1.100.0(oxlint-tsgolint@7.1.2000))(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1)):
     dependencies:
       '@babel/code-frame': 8.1.8
-      chokidar: 6.0.1
       clickable-path: 0.1.1
       picomatch: 4.0.7
       tinyexec: 1.6.0
