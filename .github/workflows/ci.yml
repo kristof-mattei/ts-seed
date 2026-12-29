@@ -331,7 +331,7 @@ jobs:
           echo "full_image_name_local_registry=${local_registry}/${image_name}" >> "${GITHUB_OUTPUT}"
 
   docker-build:
-    name: Build Docker container for ${{ matrix.platform }}
+    name: Build Docker container on ${{ matrix.runs-on }} for ${{ matrix.platform }}
     strategy:
       matrix:
         runs-on:
