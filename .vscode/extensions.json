@@ -1,3 +1,8 @@
 {
-    "recommendations": ["oxc.oxc-vscode", "typescriptteam.native-preview"]
+    "recommendations": [
+        "editorconfig.editorconfig",
+        "mkhl.shfmt",
+        "oxc.oxc-vscode",
+        "typescriptteam.native-preview"
+    ]
 }

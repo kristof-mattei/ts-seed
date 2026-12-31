@@ -28,6 +28,7 @@ libstdc
 makemake
 mattei
 microbundle
+mkhl
 multiplatform
 nuxt
 oras

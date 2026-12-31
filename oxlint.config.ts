@@ -17,7 +17,7 @@ const config: OxlintConfig = defineConfig({
     ],
     categories: {
         correctness: "error",
-        nursery: "off",
+        nursery: "error",
         pedantic: "error",
         perf: "error",
         restriction: "error",
