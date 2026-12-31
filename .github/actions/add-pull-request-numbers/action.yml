@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-action.json
+name: Add pull request numbers
+description: Set the PR number of each entry in a git-cliff context to the PR that merged its commit into the default branch
+
+inputs:
+  context-file:
+    description: git-cliff context JSON, rewritten in place
+    required: true
+  token:
+    description: Token with read access to the pull requests
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Add pull request numbers
+      shell: bash
+      env:
+        CONTEXT_FILE: ${{ inputs.context-file }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        jq --raw-output '.[].commits[].id | "c\(.): object(oid: \"\(.)\") { ...pullRequest }"' "${CONTEXT_FILE}" \
+          | xargs --delimiter='\n' --max-args=100 --no-run-if-empty \
+          | while read -r selections; do
+              gh api graphql \
+                --raw-field owner="${GITHUB_REPOSITORY_OWNER}" \
+                --raw-field name="${GITHUB_REPOSITORY#*/}" \
+                --raw-field query="query(\$owner: String!, \$name: String!) { repository(owner: \$owner, name: \$name) { ${selections} } } fragment pullRequest on Commit { oid associatedPullRequests(first: 1) { nodes { number } } }" \
+                --jq '.data.repository[] | {(.oid): .associatedPullRequests.nodes[0].number}'
+            done > "${RUNNER_TEMP}/pr-numbers.json"
+
+        jq --slurpfile prs "${RUNNER_TEMP}/pr-numbers.json" '
+            ($prs | add) as $pr_numbers
+            | map(.commits |= map(
+              $pr_numbers[.id] as $pr_number
+              | if $pr_number != null and .remote != null then .remote.pr_number = $pr_number else . end
+            ))
+          ' "${CONTEXT_FILE}" > "${RUNNER_TEMP}/pr-numbers-context.json"
+
+        mv "${RUNNER_TEMP}/pr-numbers-context.json" "${CONTEXT_FILE}"

@@ -149,7 +149,7 @@ jobs:
               check_name: Test results for TypeScript
               github_token: ${{ secrets.GITHUB_TOKEN }}
               files: |
-                reports/results.xml
+                reports/vitest/test-report.xml
 
           - name: Upload test results (to Codecov.io)
             if: |
@@ -162,7 +162,7 @@ jobs:
               env_vars: RUNNER_OS,NODE,TYPESCRIPT
               fail_ci_if_error: true
               flags: front-end
-              files: reports/results.xml
+              files: reports/vitest/test-report.xml
               name: test-results
               plugins: ""
               report_type: "test_results"
@@ -182,7 +182,7 @@ jobs:
               env_vars: RUNNER_OS,NODE,TYPESCRIPT
               fail_ci_if_error: true
               flags: front-end
-              files: reports/lcov.info
+              files: coverage/vitest/lcov.info
               name: code-coverage
               plugins: ""
               report_type: "coverage"
@@ -194,7 +194,7 @@ jobs:
               github.event.pull_request.head.repo.full_name == github.repository
             uses: qltysh/qlty-action/coverage@v2.8.1
             with:
-              files: reports/lcov.info
+              files: coverage/vitest/lcov.info
               format: lcov
               oidc: true
               skip-errors: false

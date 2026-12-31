@@ -52,7 +52,7 @@ const configFunction: ViteUserConfigFn = defineConfig(({ mode }) => {
                 exclude: [...coverageConfigDefaults.exclude, "./dependency-cruiser.config.ts"],
                 reporter: ["json", "html", "text", "lcov"],
                 provider: "v8",
-                reportsDirectory: "reports",
+                reportsDirectory: "coverage/vitest",
             },
             environment: "node",
             environmentOptions: {
@@ -61,7 +61,7 @@ const configFunction: ViteUserConfigFn = defineConfig(({ mode }) => {
             globals: false,
             mockReset: true,
             outputFile: {
-                junit: "./reports/results.xml",
+                junit: "./reports/vitest/test-report.xml",
             },
             restoreMocks: true,
             setupFiles: ["./test.setup.ts"],
