@@ -157,7 +157,7 @@ jobs:
       version: ${{ steps.version.outputs.next-version }}
       # the artifacts embed the predicted version, so a new version needs a rebuild
       build_container: ${{ fromJSON(needs.repo-has-container.outputs.has_container) && (fromJSON(needs.changes.outputs.docker) || fromJSON(needs.changes.outputs.typescript) || fromJSON(steps.version_moved.outputs.container)) }}
-    # a PR without a Rust, TypeScript or Docker change can still move the predicted version
+    # a PR without a TypeScript or Docker change can still move the predicted version
     if: |
       github.event_name == 'pull_request' &&
       fromJSON(needs.repo-has-container.outputs.has_container) == true
@@ -211,7 +211,6 @@ jobs:
             references[container]="${image_name}"
           fi
 
-          # the base commit can have one artifact and not the other, e.g. right after enabling debs, so each is checked separately
           for name in "${!references[@]}"; do
             reference="${references[${name}]}"
 
@@ -259,7 +258,7 @@ jobs:
           persist-credentials: false
           show-progress: false
 
-      - name: Update Cargo.toml's version
+      - name: Update package.json's version
         shell: bash
         env:
           VERSION: ${{ needs.calculate-version.outputs.version }}
@@ -295,7 +294,7 @@ jobs:
           application_name="${application_name,,}"
           echo "application_name=${application_name}" >> "${GITHUB_OUTPUT}"
 
-          # The application's description, from Cargo.toml
+          # The application's description, from package.json
           description=$(jq --raw-output ".description" package.json)
           printf "%s\n" \
               "description<<EOF" \
@@ -494,7 +493,6 @@ jobs:
       - prepare-variables
       - docker-build
       - typescript-build
-    # both or neither. If only one gets published and the PR is merged anyway, main ends up with a container and a deb from different commits.
     # the steps push the image to ghcr.io with the `GITHUB_TOKEN`, which is read-only in pull requests from forks
     if: |
       !cancelled() &&
@@ -595,6 +593,9 @@ jobs:
 
           echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
 
+      - name: Install retry
+        uses: $/.github/actions/install-retry
+
       - name: Push from local registry to remote with new tags
         shell: bash
         env:
@@ -604,33 +605,20 @@ jobs:
         run: |
           source="docker://${LOCAL_IMAGE_NAME}:${UNIQUE_TAG}"
 
-          # skopeo's --retry-times does not retry a bare 500, so retry at the shell level too
-          copy_with_retries() {
-            local tag="$1"
-            local attempt
-
-            for attempt in 1 2 3; do
-              if ((attempt > 1)); then
-                sleep 5
-              fi
-
-              echo "Copying ${source} to ${tag} (attempt ${attempt} of 3)"
-
-              if skopeo copy --all --preserve-digests --src-tls-verify=false --command-timeout 5m --retry-times 5 "${source}" "docker://${tag}"; then
-                return 0
-              fi
-            done
-
-            echo "::error::Copy of ${source} to ${tag} failed after 3 attempts"
-            return 1
-          }
-
           exit_code=0
 
           # sequential, because parallel uploads to ghcr.io fail with an occasional error 500 (https://github.com/orgs/community/discussions/187118)
           # a failed upload does not stop the others, the step fails after the last one
           while IFS= read -r tag; do
-            copy_with_retries "${tag}" || exit_code=1
+            echo "Copying ${source} to ${tag}"
+
+            # skopeo's --retry-times does not retry a bare 500
+            # retry reads all of stdin, which contains the remaining tags
+            if ! retry --times 3 --delay 5 -- \
+              skopeo copy --all --preserve-digests --src-tls-verify=false --command-timeout 5m --retry-times 5 "${source}" "docker://${tag}" < /dev/null; then
+              echo "::error::Copy of ${source} to ${tag} failed"
+              exit_code=1
+            fi
           done <<< "${NEW_TAGS}"
 
           exit "${exit_code}"
@@ -643,7 +631,10 @@ jobs:
           while IFS= read -r new_tag; do
             echo "Inspecting ${new_tag}:"
 
-            skopeo inspect --raw --command-timeout 5m --retry-times 5 "docker://${new_tag}"
+            # skopeo's --retry-times does not retry `manifest unknown`, which ghcr.io can return for a new tag
+            # retry reads all of stdin, which contains the remaining tags
+            retry --times 5 --delay 10 -- \
+              skopeo inspect --raw --command-timeout 5m --retry-times 5 "docker://${new_tag}" < /dev/null
 
             # empty to get newline
             echo ""
@@ -663,7 +654,6 @@ jobs:
       - prepare-variables
       - docker-build
       - docker-publish
-    # skipping `deb-build` makes the default `success()` false, even when `docker-publish` succeeds
     if: |
       !cancelled() &&
       needs.docker-publish.result == 'success'
@@ -761,7 +751,6 @@ jobs:
     needs:
       - prepare-variables
       - docker-publish
-    # skipping `deb-build` makes the default `success()` false, even when `docker-publish` succeeds
     if: |
       !cancelled() &&
       needs.docker-publish.result == 'success'
