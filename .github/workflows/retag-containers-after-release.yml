@@ -80,38 +80,31 @@ jobs:
         run: |
           echo "FULL_IMAGE_NAME=${REGISTRY,,}/${IMAGE_NAME,,}" >> "${GITHUB_ENV}"
 
+      - name: Install retry
+        uses: $/.github/actions/install-retry
+
       - name: Find source tag using GitHub CLI
         id: source
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          repo_lower="${GITHUB_REPOSITORY,,}"
+          find_source_tag() {
+            local repo_lower="${GITHUB_REPOSITORY,,}"
+
+            gh api "/users/${GITHUB_REPOSITORY_OWNER}/packages/container/${repo_lower##*/}/versions" \
+              --paginate \
+              --jq '.[] | (.id | tostring) + " " + .metadata.container.tags[]' | grep " sha-${GITHUB_SHA}-.*\$" # .* is actual or retag
+          }
+          export -f find_source_tag
 
           # the push-triggered retag workflow creates the source tag and may still be running, so poll for it
-          match=""
-
-          for attempt in $(seq 1 30); do
-            if ((attempt > 1)); then
-              sleep 30
-            fi
-
-            echo "Looking for source tag sha-${GITHUB_SHA}-* (attempt ${attempt} of 30)"
-
-            # no match yet and a transient api error both mean retry, so don't fail here
-            match=$(gh api "/users/${GITHUB_REPOSITORY_OWNER}/packages/container/${repo_lower##*/}/versions" \
-              --paginate \
-              --jq '.[] | (.id | tostring) + " " + .metadata.container.tags[]' | grep " sha-${GITHUB_SHA}-.*\$" | head --lines 1) || true # .* is actual or retag
-
-            if [ -n "${match}" ]; then
-              break
-            fi
-          done
-
-          if [ -z "${match}" ]; then
+          if ! matches=$(retry --times 30 --delay 30 -- bash -c find_source_tag < /dev/null); then
             echo "::error::No matching source tag found for SHA ${GITHUB_SHA}"
             exit 1
           fi
+
+          match="${matches%%$'\n'*}"
 
           echo "OLD_TAG=${match#* }" >> "${GITHUB_ENV}"
           # re-tagging adds the release tags to the source tag's package version
