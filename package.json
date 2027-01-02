@@ -46,7 +46,7 @@
         "oxfmt": "0.85.0",
         "oxlint": "1.100.0",
         "oxlint-tsgolint": "7.1.2000",
-        "tar": "8.2.3",
+        "tar": "8.2.4",
         "typescript": "7.1.2",
         "vite": "catalog:default",
         "vite-node": "6.0.0",
